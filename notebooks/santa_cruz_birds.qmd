@@ -14,6 +14,7 @@ Bird sighting data is obtained from the Cornell eBird website, downloaded on 202
 Load libraries
 ```{r}
 library("auk")
+library("ggplot2")
 ```
 
 Read in files and directories
@@ -31,7 +32,50 @@ sc_bird_file <- file.path(data_dir, "ebird_US-CA-087__1900_2026_1_12_barchart.tx
 sc_bird_table <- process_barcharts(sc_bird_file)
 ```
 
-	Jan				Feb				Mar				Apr				May				Jun				Jul				Aug				Sep				Oct				Nov				Dec		
-	
-7584.0	5456.0	5169.0	6886.0	4206.0	4862.0	5894.0	4590.0	4590.0	4209.0	4304.0	6250.0	4379.0	4315.0	4539.0	6075.0	4910.0	5866.0	5774.0	8180.0	5465.0	3991.0	3485.0	4556.0	3809.0	3416.0	3225.0	4764.0	3724.0	3844.0	3755.0	5738.0	4891.0	4831.0	5001.0	7059.0	5218.0	5397.0	4574.0	5881.0	4426.0	4464.0	3946.0	5723.0	3774.0	3390.0	4711.0	5564.0	
+Filter and manipulate table for plotting
+```{r}
+
+sc_bird_table_filtered <- sc_bird_table |>
+  dplyr::select(
+    common_name,
+    scientific_name,
+    month,
+    week,
+    detection_frequency,
+    n_detections) |>
+  dplyr::mutate(
+    month_number = 
+    dplyr::case_when(
+      month == "jan" ~ 1,
+      month == "feb" ~ 2,
+      month == "mar" ~ 3,
+      month == "apr" ~ 4,
+      month == "may" ~ 5,
+      month == "jun" ~ 6,
+      month == "jul" ~ 7,
+      month == "aug" ~ 8,
+      month == "sep" ~ 9,
+      month == "oct" ~ 10,
+      month == "nov" ~ 11,
+      month == "dec" ~ 12
+    )
+  )
+
+# Create the line plot
+ggplot(
+  sc_bird_table_filtered, 
+  aes(
+    x = month_number, 
+    y = n_detections, 
+    color = scientific_name)) +
+  geom_line(linewidth = 1, alpha = 0.25) +
+  labs(
+    title = "Trends Over Time",
+    x = "Month",
+    y = "Number of observaitons",
+    color = "Species"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
 
