@@ -1,8 +1,11 @@
 ---
 title: "Bird observations within Santa Cruz"
 author: "Incindis"
-format: html
+format:
+  gfm:
+    df-print: kable
 editor: visual
+date: "`r format(Sys.time(), '%B %d, %Y')`"
 ---
 
 ## Introduction
