@@ -7,17 +7,23 @@ editor: visual
 
 ## Introduction
 
-This notebook plots the number of sightings of birds reported within Santa Cruz.
-Bird sighting data is obtained from the Cornell eBird website, downloaded on 2026/12/07.
+This notebook plots the number of sightings of birds reported within Santa Cruz. Bird sighting data is obtained from the Cornell eBird website, downloaded on 2026/12/07.
+This notebook uses [auk](https://cornelllabofornithology.github.io/auk/) to read in eBird data files
+
+To read: [eBird data best practices guide](https://ebird.github.io/ebird-best-practices/intro.html)
 
 ## Setup
+
 Load libraries
+
 ```{r}
 library("auk")
 library("ggplot2")
+library(UpSetR)
 ```
 
 Read in files and directories
+
 ```{r files and directories}
 # find repo root to access data files
 repo_root <- rprojroot::find_root(rprojroot::is_git_root)
@@ -25,11 +31,14 @@ repo_root <- rprojroot::find_root(rprojroot::is_git_root)
 data_dir <- file.path(repo_root, "data")
 
 # files
-# tsv of bird sightings
+# data file of bird sightings in santa cruz, 1900-2026
 sc_bird_file <- file.path(data_dir, "ebird_US-CA-087__1900_2026_1_12_barchart.txt")
+# data file of bird sightings in santa cruz, 2026 only
+current_year_bird_file <- file.path(data_dir, "ebird_US-CA-087__2026_2026_1_12_barchart.txt")
 
 # read in files
 sc_bird_table <- process_barcharts(sc_bird_file)
+current_sc_bird_table <- process_barcharts(current_year_bird_file)
 ```
 
 Filter and manipulate table for plotting
@@ -59,7 +68,52 @@ sc_bird_table_filtered <- sc_bird_table |>
       month == "nov" ~ 11,
       month == "dec" ~ 12
     )
-  )
+  ) |>
+  # label by if bird is pelican or not
+  dplyr::mutate(
+    pelican = stringr::str_detect(common_name, "Pelican")
+      ) |>
+  dplyr::filter(pelican == TRUE)
+  
+filtered_current_sc_bird_table <- current_sc_bird_table |>
+  dplyr::select(
+    common_name,
+    scientific_name,
+    month,
+    week,
+    detection_frequency,
+    n_detections) |>
+  dplyr::mutate(
+    month_number = 
+    dplyr::case_when(
+      month == "jan" ~ 1,
+      month == "feb" ~ 2,
+      month == "mar" ~ 3,
+      month == "apr" ~ 4,
+      month == "may" ~ 5,
+      month == "jun" ~ 6,
+      month == "jul" ~ 7,
+      month == "aug" ~ 8,
+      month == "sep" ~ 9,
+      month == "oct" ~ 10,
+      month == "nov" ~ 11,
+      month == "dec" ~ 12
+    )
+  ) |>
+  # label by if bird is pelican or not
+  dplyr::mutate(
+    pelican = stringr::str_detect(common_name, "Pelican")
+      ) |>
+  dplyr::filter(pelican == TRUE)
+  
+  
+```
+
+plot
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5
 
 # Create the line plot
 ggplot(
@@ -67,15 +121,45 @@ ggplot(
   aes(
     x = month_number, 
     y = n_detections, 
-    color = scientific_name)) +
-  geom_line(linewidth = 1, alpha = 0.25) +
+    color = common_name
+    )
+  ) +
+  geom_line(linewidth = 1) +
   labs(
-    title = "Trends Over Time",
+    title = "Monthly Santa Cruz bird observations, 1900-2026 combined",
     x = "Month",
-    y = "Number of observaitons",
-    color = "Species"
+    y = "Number of observations",
+    color = "Species (common name)"
   ) +
   theme_minimal() +
-  theme(legend.position = "none")
+  theme(
+    legend.position = "bottom",
+    panel.grid = element_blank()) 
+```
+Create line plot for 2026 only
+```{r}
+#| fig-width: 8
+#| fig-height: 5
+
+# Create the line plot
+ggplot(
+  filtered_current_sc_bird_table, 
+  aes(
+    x = month_number, 
+    y = n_detections, 
+    color = common_name
+    )
+  ) +
+  geom_line(linewidth = 1) +
+  labs(
+    title = "Monthly Santa Cruz bird observations, 1900-2026 combined",
+    x = "Month",
+    y = "Number of observations",
+    color = "Species (common name)"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    panel.grid = element_blank()) 
 ```
 
