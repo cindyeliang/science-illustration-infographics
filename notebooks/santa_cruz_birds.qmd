@@ -7,7 +7,9 @@ editor: visual
 
 ## Introduction
 
-This notebook plots the number of sightings of birds reported within Santa Cruz. Bird sighting data is obtained from the Cornell eBird website, downloaded on 2026/12/07.
+This notebook plots the number of sightings of birds reported within Santa Cruz. 
+Bird sighting data is obtained from the Cornell eBird website, downloaded on 2026/12/09,
+by downloading bar plot tables for a year of interest after searching for all observations within Santa Cruz.
 This notebook uses [auk](https://cornelllabofornithology.github.io/auk/) to read in eBird data files
 
 To read: [eBird data best practices guide](https://ebird.github.io/ebird-best-practices/intro.html)
@@ -38,19 +40,12 @@ bird_2026_file <- file.path(data_dir, "ebird_US-CA-087__2026_2026_1_12_barchart.
 bird_2020_file <- file.path(data_dir, "ebird_US-CA-087__2020_2020_1_12_barchart.txt")
 
 # read in files
-sc_bird_table <- process_barcharts(sc_bird_file)
-current_sc_bird_table <- process_barcharts(current_year_bird_file)
+bird_2020_table <- process_barcharts(bird_2020_file)
+bird_2026_table <- process_barcharts(bird_2026_file)
 ```
 
 Define plot palette
 ```{r}
-# pelican_palette <-
-#   c(
-#     "American White Pelican (Pelecanus erythrorhynchos)" = "gray",
-#     "Brown Pelican (Pelecanus occidentalis)" = "brown",
-#     "Pink-backed Pelican (Pelecanus occidentalis)" = "salmon"
-#   )
-
 pelican_palette <-
   c(
     "American White Pelican" = "gray",
@@ -59,95 +54,55 @@ pelican_palette <-
   )
 ```
 
-
-Filter and manipulate table for plotting
-```{r}
-
-sc_bird_table_filtered <- sc_bird_table |>
-  dplyr::select(
-    common_name,
-    scientific_name,
-    month,
-    week,
-    detection_frequency,
-    n_detections) |>
-  dplyr::mutate(
-    month_number = 
-    dplyr::case_when(
-      month == "jan" ~ 1,
-      month == "feb" ~ 2,
-      month == "mar" ~ 3,
-      month == "apr" ~ 4,
-      month == "may" ~ 5,
-      month == "jun" ~ 6,
-      month == "jul" ~ 7,
-      month == "aug" ~ 8,
-      month == "sep" ~ 9,
-      month == "oct" ~ 10,
-      month == "nov" ~ 11,
-      month == "dec" ~ 12
-    )
-  ) |>
-  # label by if bird is pelican or not
-  dplyr::mutate(
-    pelican = stringr::str_detect(scientific_name, "Pelecanus")
-      ) |>
-  dplyr::filter(pelican == TRUE)
-  
-filtered_current_sc_bird_table <- current_sc_bird_table |>
-  dplyr::select(
-    common_name,
-    scientific_name,
-    month,
-    week,
-    detection_frequency,
-    n_detections) |>
-  dplyr::mutate(
-    month_number = 
-    dplyr::case_when(
-      month == "jan" ~ 1,
-      month == "feb" ~ 2,
-      month == "mar" ~ 3,
-      month == "apr" ~ 4,
-      month == "may" ~ 5,
-      month == "jun" ~ 6,
-      month == "jul" ~ 7,
-      month == "aug" ~ 8,
-      month == "sep" ~ 9,
-      month == "oct" ~ 10,
-      month == "nov" ~ 11,
-      month == "dec" ~ 12
-    )
-  ) |>
-  # label by if bird is pelican or not
-  dplyr::mutate(
-    pelican = stringr::str_detect(scientific_name, "Pelecanus")
-      ) |>
-  dplyr::filter(pelican == TRUE)
-  
-  
-```
+Define functions
 
 ```{r}
-unique(sc_bird_table_filtered$common_name)
-```
+# Filter and manipulate table for plotting
+filter_ebird_table <- function(ebird_table) {
+  ebird_table |>
+    dplyr::select(
+      common_name,
+      scientific_name,
+      month,
+      week,
+      detection_frequency,
+      n_detections) |>
+    dplyr::mutate(
+      month_number = 
+      dplyr::case_when(
+        month == "jan" ~ 1,
+        month == "feb" ~ 2,
+        month == "mar" ~ 3,
+        month == "apr" ~ 4,
+        month == "may" ~ 5,
+        month == "jun" ~ 6,
+        month == "jul" ~ 7,
+        month == "aug" ~ 8,
+        month == "sep" ~ 9,
+        month == "oct" ~ 10,
+        month == "nov" ~ 11,
+        month == "dec" ~ 12
+      )
+    ) |>
+    # label by if bird is pelican or not
+    dplyr::mutate(
+      pelican = stringr::str_detect(scientific_name, "Pelecanus")
+        ) |>
+    dplyr::filter(pelican == TRUE)
+}  
 
-
-plot
-
-```{r}
-#| fig-width: 8
-#| fig-height: 5
-
-# Create the line plot
-ggplot(
-  sc_bird_table_filtered, 
+plot_pelican_observations <- function(
+    filtered_table,
+    plot_title) {
+  ggplot(
+  filtered_table, 
   aes(
     x = month_number, 
     y = n_detections, 
     color = common_name
     )
   ) +
+  coord_cartesian(ylim = c(0, 160)) +
   scale_color_manual(values = pelican_palette) +
   scale_x_continuous(
     breaks = c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
@@ -155,40 +110,51 @@ ggplot(
   ) +
   geom_line(linewidth = 1) +
   labs(
-    title = "Monthly observations in Santa Cruz, 1900-2026 combined",
+    title = plot_title,
     x = "Month",
     y = "Number of observations",
     color = "Species (common name)"
   ) +
-  theme_minimal() +
   theme(
+    panel.background = element_rect(fill = "transparent", colour = NA),
+    plot.background = element_rect(fill = "transparent", colour = NA),
+    legend.background = element_rect(fill = "transparent", colour = NA),
+    legend.box.background = element_rect(fill = "transparent", colour = NA),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
     legend.position = "bottom",
-    panel.grid = element_blank()) 
+  )
+}
+  
 ```
-Create line plot for 2026 only
+
+Filter 2020 and 2026 tables
 ```{r}
+filtered_2020 <- filter_ebird_table(bird_2020_table)
+filtered_2026 <- filter_ebird_table(bird_2026_table)
+```
+
+plot
+
+```{r}
+#| label: fig-2020_pelican_obs
 #| fig-width: 8
 #| fig-height: 5
 
 # Create the line plot
-ggplot(
-  filtered_current_sc_bird_table, 
-  aes(
-    x = month_number, 
-    y = n_detections, 
-    color = common_name
-    )
-  ) +
-  geom_line(linewidth = 1) +
-  labs(
-    title = "Monthly observations in Santa Cruz, 2026 only",
-    x = "Month",
-    y = "Number of observations",
-    color = "Species (common name)"
-  ) +
-  theme_minimal() +
-  theme(
-    legend.position = "bottom",
-    panel.grid = element_blank()) 
+plot_pelican_observations(filtered_2020, "Monthly Santa Cruz Observations (2020)")
+```
+Create line plot for 2026 only
+```{r}
+#| label: fig-2026_pelican_obs
+#| fig-width: 8
+#| fig-height: 5
+
+# remove dec: table was downloaded at beginning of dec, so counts may not be reflective of final december observations
+no_dec_2026 <- filtered_2026 |>
+  dplyr::filter(month != "dec")
+
+# Create the line plot
+plot_pelican_observations(no_dec_2026, "Monthly Santa Cruz Observations (2026)")
 ```
 
