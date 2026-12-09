@@ -32,14 +32,33 @@ data_dir <- file.path(repo_root, "data")
 
 # files
 # data file of bird sightings in santa cruz, 1900-2026
-sc_bird_file <- file.path(data_dir, "ebird_US-CA-087__1900_2026_1_12_barchart.txt")
+bird_1900_2026_file <- file.path(data_dir, "ebird_US-CA-087__1900_2026_1_12_barchart.txt")
 # data file of bird sightings in santa cruz, 2026 only
-current_year_bird_file <- file.path(data_dir, "ebird_US-CA-087__2026_2026_1_12_barchart.txt")
+bird_2026_file <- file.path(data_dir, "ebird_US-CA-087__2026_2026_1_12_barchart.txt")
+bird_2020_file <- file.path(data_dir, "ebird_US-CA-087__2020_2020_1_12_barchart.txt")
 
 # read in files
 sc_bird_table <- process_barcharts(sc_bird_file)
 current_sc_bird_table <- process_barcharts(current_year_bird_file)
 ```
+
+Define plot palette
+```{r}
+# pelican_palette <-
+#   c(
+#     "American White Pelican (Pelecanus erythrorhynchos)" = "gray",
+#     "Brown Pelican (Pelecanus occidentalis)" = "brown",
+#     "Pink-backed Pelican (Pelecanus occidentalis)" = "salmon"
+#   )
+
+pelican_palette <-
+  c(
+    "American White Pelican" = "gray",
+    "Brown Pelican" = "brown",
+    "Pink-backed Pelican" = "salmon"
+  )
+```
+
 
 Filter and manipulate table for plotting
 ```{r}
@@ -71,7 +90,7 @@ sc_bird_table_filtered <- sc_bird_table |>
   ) |>
   # label by if bird is pelican or not
   dplyr::mutate(
-    pelican = stringr::str_detect(common_name, "Pelican")
+    pelican = stringr::str_detect(scientific_name, "Pelecanus")
       ) |>
   dplyr::filter(pelican == TRUE)
   
@@ -102,12 +121,17 @@ filtered_current_sc_bird_table <- current_sc_bird_table |>
   ) |>
   # label by if bird is pelican or not
   dplyr::mutate(
-    pelican = stringr::str_detect(common_name, "Pelican")
+    pelican = stringr::str_detect(scientific_name, "Pelecanus")
       ) |>
   dplyr::filter(pelican == TRUE)
   
   
 ```
+
+```{r}
+unique(sc_bird_table_filtered$common_name)
+```
+
 
 plot
 
@@ -124,9 +148,14 @@ ggplot(
     color = common_name
     )
   ) +
+  scale_color_manual(values = pelican_palette) +
+  scale_x_continuous(
+    breaks = c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
+    labels = c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+  ) +
   geom_line(linewidth = 1) +
   labs(
-    title = "Monthly Santa Cruz bird observations, 1900-2026 combined",
+    title = "Monthly observations in Santa Cruz, 1900-2026 combined",
     x = "Month",
     y = "Number of observations",
     color = "Species (common name)"
@@ -152,7 +181,7 @@ ggplot(
   ) +
   geom_line(linewidth = 1) +
   labs(
-    title = "Monthly Santa Cruz bird observations, 1900-2026 combined",
+    title = "Monthly observations in Santa Cruz, 2026 only",
     x = "Month",
     y = "Number of observations",
     color = "Species (common name)"
