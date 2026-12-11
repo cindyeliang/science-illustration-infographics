@@ -10,12 +10,11 @@ date: "`r format(Sys.time(), '%B %d, %Y')`"
 
 ## Introduction
 
-This notebook plots the number of sightings of birds reported within Santa Cruz. 
-Bird sighting data is obtained from the Cornell eBird website, downloaded on 2026/12/09,
-by downloading bar plot tables for a year of interest after searching for all observations within Santa Cruz.
+This notebook plots the number of sightings of pelicans reported within Santa Cruz from 2000-2026. 
+2026 Bird sighting data is obtained from the Cornell eBird website, downloaded on 2026/12/09.
+All other years' data was downloaded on 12/11/2026.
+The data was obtained by downloading the bar plot tables for each year of interest after searching for all observations within Santa Cruz.
 This notebook uses [auk](https://cornelllabofornithology.github.io/auk/) to read in eBird data files
-
-To read: [eBird data best practices guide](https://ebird.github.io/ebird-best-practices/intro.html)
 
 ## Setup
 
@@ -141,7 +140,8 @@ plot_multi_year_observations <- function(
     breaks = c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
     labels = c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
   ) +
-    scale_colour_continuous(
+    scale_color_continuous(
+      palette = "viridis",
       limits = range(combined_table$year),
       breaks = c(unique(combined_table$year))) +
   geom_line(linewidth = 3) +
@@ -193,3 +193,17 @@ plot
 # Create the line plot
 plot_multi_year_observations(combined_pelicans_table, "Monthly Santa Cruz Pelican Observations (2000-2026)")
 ```
+
+Save plot as clear png for infographic:
+```{r}
+# Create the line plot
+plot <- plot_multi_year_observations(combined_pelicans_table, "Monthly Santa Cruz Pelican Observations (2000-2026)")
+
+ggsave("clear_plot.png", plot = plot, bg = "transparent", height = 36, width = 24, units = "in")
+```
+
+Print R session info
+```{r}
+sessionInfo()
+```
+
