@@ -36,15 +36,80 @@ repo_root <- rprojroot::find_root(rprojroot::is_git_root)
 data_dir <- file.path(repo_root, "data")
 
 # files
-# data file of bird sightings in santa cruz, 1900-2026
-bird_1900_2026_file <- file.path(data_dir, "ebird_US-CA-087__1900_2026_1_12_barchart.txt")
-# data file of bird sightings in santa cruz, 2026 only
-bird_2026_file <- file.path(data_dir, "ebird_US-CA-087__2026_2026_1_12_barchart.txt")
-bird_2020_file <- file.path(data_dir, "ebird_US-CA-087__2020_2020_1_12_barchart.txt")
+# define named vector of bird file path names
+ebird_files <- c(
+  counts_2000 = "ebird_US-CA-087__2000_2000_1_12_barchart.txt",
+  counts_2001 = "ebird_US-CA-087__2001_2001_1_12_barchart.txt",
+  counts_2002 = "ebird_US-CA-087__2002_2002_1_12_barchart.txt",
+  counts_2003 = "ebird_US-CA-087__2003_2003_1_12_barchart.txt",
+  counts_2004 = "ebird_US-CA-087__2004_2004_1_12_barchart.txt",
+  counts_2005 = "ebird_US-CA-087__2005_2005_1_12_barchart.txt",
+  counts_2006 = "ebird_US-CA-087__2006_2006_1_12_barchart.txt",
+  counts_2007 = "ebird_US-CA-087__2007_2007_1_12_barchart.txt",
+  counts_2008 = "ebird_US-CA-087__2008_2008_1_12_barchart.txt",
+  counts_2009 = "ebird_US-CA-087__2009_2009_1_12_barchart.txt",
+  counts_2010 = "ebird_US-CA-087__2010_2010_1_12_barchart.txt",
+  counts_2011 = "ebird_US-CA-087__2011_2011_1_12_barchart.txt",
+  counts_2012 = "ebird_US-CA-087__2012_2012_1_12_barchart.txt",
+  counts_2013 = "ebird_US-CA-087__2013_2013_1_12_barchart.txt",
+  counts_2014 = "ebird_US-CA-087__2014_2014_1_12_barchart.txt",
+  counts_2015 = "ebird_US-CA-087__2015_2015_1_12_barchart.txt",
+  counts_2016 = "ebird_US-CA-087__2016_2016_1_12_barchart.txt",
+  counts_2017 = "ebird_US-CA-087__2017_2017_1_12_barchart.txt",
+  counts_2018 = "ebird_US-CA-087__2018_2018_1_12_barchart.txt",
+  counts_2019 = "ebird_US-CA-087__2019_2019_1_12_barchart.txt",
+  counts_2020 = "ebird_US-CA-087__2020_2020_1_12_barchart.txt",
+  counts_2021 = "ebird_US-CA-087__2021_2021_1_12_barchart.txt",
+  counts_2022 = "ebird_US-CA-087__2022_2022_1_12_barchart.txt",
+  counts_2023 = "ebird_US-CA-087__2023_2023_1_12_barchart.txt",
+  counts_2024 = "ebird_US-CA-087__2024_2024_1_12_barchart.txt",
+  counts_2025 = "ebird_US-CA-087__2025_2025_1_12_barchart.txt",
+  counts_2026 = "ebird_US-CA-087__2026_2026_1_12_barchart.txt"
+)
+
+# construct file paths to each ebird file from 2000-2026
+ebird_paths <-file.path(data_dir, ebird_files)
+names(ebird_paths) <- names(ebird_files)
 
 # read in files
-bird_2020_table <- process_barcharts(bird_2020_file)
-bird_2026_table <- process_barcharts(bird_2026_file)
+ebird_results <- ebird_paths |>
+  purrr::map(\(path){
+    process_barcharts(path) |>
+      # select relevant columns for plotting/analysis
+      dplyr::select(
+        common_name,
+        scientific_name,
+        month,
+        week,
+        detection_frequency,
+        n_detections) |>
+      # each month is split into 4 entries, one per week
+      # so sum all observations in a month into one number
+      dplyr::summarise(
+        .by = c(scientific_name, month, common_name),
+        observations_for_month = sum(n_detections)
+      ) |>
+      # assign months numbers for continuous plotting on x axis
+      dplyr::mutate(
+        month_number = 
+        dplyr::case_when(
+          month == "jan" ~ 1,
+          month == "feb" ~ 2,
+          month == "mar" ~ 3,
+          month == "apr" ~ 4,
+          month == "may" ~ 5,
+          month == "jun" ~ 6,
+          month == "jul" ~ 7,
+          month == "aug" ~ 8,
+          month == "sep" ~ 9,
+          month == "oct" ~ 10,
+          month == "nov" ~ 11,
+          month == "dec" ~ 12
+        )
+      ) |>
+      # filter for pelicans only
+      dplyr::filter(stringr::str_detect(scientific_name, "Pelecanus"))
+  })
 ```
 
 Define plot palette and plot elements
@@ -64,50 +129,10 @@ global_size <- 50
 Define functions
 
 ```{r}
-# Filter and manipulate table for plotting
-filter_ebird_table <- function(ebird_table) {
-  ebird_table |>
-    # select relevant columns for plotting/analysis
-    dplyr::select(
-      common_name,
-      scientific_name,
-      month,
-      week,
-      detection_frequency,
-      n_detections) |>
-    # each month is split into 4 entries, one per week
-    # so sum all observations in a month into one number
-    dplyr::summarise(
-      .by = c(scientific_name, month, common_name),
-      observations_for_month = sum(n_detections)
-    ) |>
-    dplyr::mutate(
-      month_number = 
-      dplyr::case_when(
-        month == "jan" ~ 1,
-        month == "feb" ~ 2,
-        month == "mar" ~ 3,
-        month == "apr" ~ 4,
-        month == "may" ~ 5,
-        month == "jun" ~ 6,
-        month == "jul" ~ 7,
-        month == "aug" ~ 8,
-        month == "sep" ~ 9,
-        month == "oct" ~ 10,
-        month == "nov" ~ 11,
-        month == "dec" ~ 12
-      )
-    ) |>
-    # label by if bird is pelican or not
-    dplyr::mutate(
-      pelican = stringr::str_detect(scientific_name, "Pelecanus")
-        ) |>
-    dplyr::filter(pelican == TRUE)
-}  
-
 plot_pelican_observations <- function(
     filtered_table,
-    plot_title) {
+    plot_title
+    ) {
   ggplot(
   filtered_table, 
   aes(
@@ -143,7 +168,8 @@ plot_pelican_observations <- function(
 
 plot_multi_year_observations <- function(
     combined_table,
-    plot_title) {
+    plot_title
+    ) {
   ggplot(
   combined_table, 
   aes(
@@ -179,18 +205,9 @@ plot_multi_year_observations <- function(
 }  
 ```
 
-Filter 2020 and 2026 tables
-```{r}
-filtered_2020 <- filter_ebird_table(bird_2020_table) |>
-  # append year 
-  dplyr::mutate(year = 2020)
-filtered_2026 <- filter_ebird_table(bird_2026_table) |>
-  dplyr::mutate(year = 2026)
-```
-
 Combine tables from multiple years so bird observations from the same species for different years can be plotted in the same graph
 ```{r}
-combined_pelicans_table <- rbind(filtered_2020, filtered_2026)
+combined_pelicans_table <- purrr::list_rbind(ebird_results, names_to = "year")
 ```
 
 
@@ -201,29 +218,5 @@ plot
 #| fig-height: 36
 
 # Create the line plot
-plot_multi_year_observations(combined_pelicans_table, "Monthly Santa Cruz Pelican Observations (2020, 2026)")
+plot_multi_year_observations(combined_pelicans_table, "Monthly Santa Cruz Pelican Observations (2000-2026)")
 ```
-
-
-```{r}
-#| label: fig-2020_pelican_obs
-#| fig-width: 24
-#| fig-height: 36
-
-# Create the line plot
-plot_pelican_observations(filtered_2020, "Monthly Santa Cruz Observations (2020)")
-```
-Create line plot for 2026 only
-```{r}
-#| label: fig-2026_pelican_obs
-#| fig-width: 24
-#| fig-height: 36
-
-# remove dec: table was downloaded at beginning of dec, so counts may not be reflective of final december observations
-no_dec_2026 <- filtered_2026 |>
-  dplyr::filter(month != "dec")
-
-# Create the line plot
-plot_pelican_observations(no_dec_2026, "Monthly Santa Cruz Observations (2026)")
-```
-
