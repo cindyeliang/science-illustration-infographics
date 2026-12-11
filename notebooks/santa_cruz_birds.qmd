@@ -140,16 +140,70 @@ plot_pelican_observations <- function(
     legend.position = "bottom",
   )
 }
-  
+
+plot_multi_year_observations <- function(
+    combined_table,
+    plot_title) {
+  ggplot(
+  combined_table, 
+  aes(
+    x = month_number, 
+    y = observations_for_month, 
+    color = common_name,
+    group = factor(year)
+    )
+  ) +
+  scale_color_manual(values = pelican_palette) +
+  scale_x_continuous(
+    breaks = c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
+    labels = c("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+  ) +
+  geom_line(linewidth = 3) +
+    facet_wrap(~ common_name, ncol = 1) +
+  labs(
+    title = plot_title,
+    x = "Month",
+    y = "Number of observations",
+    color = "Species (common name)"
+  ) +
+  theme_bw(base_size = global_size) +
+  theme(
+    panel.background = element_rect(fill = "transparent", colour = NA),
+    plot.background = element_rect(fill = "transparent", colour = NA),
+    legend.background = element_rect(fill = "transparent", colour = NA),
+    legend.box.background = element_rect(fill = "transparent", colour = NA),
+    panel.grid.major = element_blank(),
+    panel.grid.minor = element_blank(),
+    legend.position = "bottom",
+  )
+}  
 ```
 
 Filter 2020 and 2026 tables
 ```{r}
-filtered_2020 <- filter_ebird_table(bird_2020_table)
-filtered_2026 <- filter_ebird_table(bird_2026_table)
+filtered_2020 <- filter_ebird_table(bird_2020_table) |>
+  # append year 
+  dplyr::mutate(year = 2020)
+filtered_2026 <- filter_ebird_table(bird_2026_table) |>
+  dplyr::mutate(year = 2026)
 ```
 
+Combine tables from multiple years so bird observations from the same species for different years can be plotted in the same graph
+```{r}
+combined_pelicans_table <- rbind(filtered_2020, filtered_2026)
+```
+
+
 plot
+```{r}
+#| label: fig-combined_pelican_obs
+#| fig-width: 24
+#| fig-height: 36
+
+# Create the line plot
+plot_multi_year_observations(combined_pelicans_table, "Monthly Santa Cruz Pelican Observations (2020, 2026)")
+```
+
 
 ```{r}
 #| label: fig-2020_pelican_obs
