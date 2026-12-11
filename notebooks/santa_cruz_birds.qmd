@@ -63,6 +63,7 @@ Define functions
 # Filter and manipulate table for plotting
 filter_ebird_table <- function(ebird_table) {
   ebird_table |>
+    # select relevant columns for plotting/analysis
     dplyr::select(
       common_name,
       scientific_name,
@@ -70,6 +71,12 @@ filter_ebird_table <- function(ebird_table) {
       week,
       detection_frequency,
       n_detections) |>
+    # each month is split into 4 entries, one per week
+    # so sum all observations in a month into one number
+    dplyr::summarise(
+      .by = c(scientific_name, month, common_name),
+      observations_for_month = sum(n_detections)
+    ) |>
     dplyr::mutate(
       month_number = 
       dplyr::case_when(
@@ -101,7 +108,7 @@ plot_pelican_observations <- function(
   filtered_table, 
   aes(
     x = month_number, 
-    y = n_detections, 
+    y = observations_for_month, 
     color = common_name
     )
   ) +
@@ -141,8 +148,8 @@ plot
 
 ```{r}
 #| label: fig-2020_pelican_obs
-#| fig-width: 8
-#| fig-height: 5
+#| fig-width: 24
+#| fig-height: 36
 
 # Create the line plot
 plot_pelican_observations(filtered_2020, "Monthly Santa Cruz Observations (2020)")
